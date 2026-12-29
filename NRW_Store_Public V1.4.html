@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Permohonan Store NRW SP — PBAPP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:'#f0f9ff',100:'#e0f2fe',200:'#bae6fd',300:'#7dd3fc',
+              400:'#38bdf8',500:'#0ea5e9',600:'#0284c7',700:'#0369a1',
+              800:'#075985',900:'#0c4a6e',950:'#082f49'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','-apple-system','Segoe UI','Roboto','sans-serif'],
+            mono: ['JetBrains Mono','ui-monospace','monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f0f9ff; }
+    ::-webkit-scrollbar-thumb { background: #bae6fd; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-track { background: #0c4a6e; }
+    .dark ::-webkit-scrollbar-thumb { background: #075985; }
+
+    @keyframes pulse-fast {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.9); }
+    }
+    .animate-pulse-fast {
+      animation: pulse-fast 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        display: block !important;
+        background: white !important;
+        color: black !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased min-h-screen font-sans transition-colors">
+
+  <!-- HEADER -->
+  <header class="bg-gradient-to-r from-sky-700 via-sky-600 to-cyan-600 dark:from-sky-900 dark:via-sky-800 dark:to-cyan-900 text-white sticky top-0 z-50 shadow-md no-print">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <div class="bg-white p-1.5 rounded-xl shadow flex items-center justify-center">
+          <svg class="h-8 w-auto" viewBox="0 0 100 100" fill="none">
+            <rect x="20" y="25" width="60" height="55" rx="8" fill="#0284c7" stroke="#0c4a6e" stroke-width="4"/>
+            <path d="M20 45 L50 60 L80 45" stroke="#f0f9ff" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="50" cy="40" r="6" fill="#fbbf24"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base tracking-tight leading-tight" data-i18n="appTitle">PORTAL PERMOHONAN STORE NRW SP</h1>
+            <span class="bg-emerald-400 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase" data-i18n="badgeStaff">Staf & Daerah</span>
+          </div>
+          <p class="text-xs text-sky-100" data-i18n="appSub">Semak Baki Stok Langsung & Kunci Giliran FIFO (No Potong Turn)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Dual Language Toggle -->
+        <div class="inline-flex rounded-lg bg-white/20 p-0.5 border border-white/30 text-xs font-bold">
+          <button id="lang-bm" onclick="setLanguage('bm')" class="px-2.5 py-1 rounded-md bg-white text-sky-900 shadow-sm transition">BM</button>
+          <button id="lang-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-md text-white hover:bg-white/10 transition">EN</button>
+        </div>
+
+        <!-- Sync Indicator Button (Fleet Management Style) -->
+        <button onclick="fetchStoreData()" id="btn-sync" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-semibold border border-white/30 transition shadow-xs" title="Segerak pangkalan data Google Sheet">
+          <span id="sync-led" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse-fast"></span>
+          <span id="sync-text">Sync</span>
+        </button>
+
+        <!-- Printable PDF History Button -->
+        <button onclick="openPrintHistoryModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition" title="Jana Laporan PDF Permohonan & Pengeluaran">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span data-i18n="btnPrintHistory">Laporan Rekod (PDF)</span>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button id="btn-toggle-dark" class="w-9 h-9 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center border border-white/30 transition">
+          <i data-lucide="moon" class="w-4 h-4" id="dark-icon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6 no-print">
+
+    <!-- KPI SUMMARY -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="kpiTotalItems">Jumlah Katalog Item</span>
+        <div class="text-2xl font-extrabold text-sky-800 dark:text-sky-300 font-mono mt-1" id="kpi-total-catalog">0</div>
+        <span class="text-[10px] text-slate-400" data-i18n="kpiActiveStock">Item didaftarkan</span>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <span class="text-xs text-amber-600 dark:text-amber-400 font-medium" data-i18n="kpiQueueCount">Giliran Menunggu (FIFO)</span>
+        <div class="text-2xl font-extrabold text-amber-600 font-mono mt-1" id="kpi-queued-requests">0</div>
+        <span class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold" data-i18n="kpiQueueSub">Permohonan belum dilepas</span>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <span class="text-xs text-rose-600 dark:text-rose-400 font-medium" data-i18n="kpiLowStock">Amaran Stok Rendah</span>
+        <div class="text-2xl font-extrabold text-rose-600 font-mono mt-1" id="kpi-low-stock">0</div>
+        <span class="text-[10px] text-rose-500 font-semibold" data-i18n="kpiLowStockSub">Bawah paras minimum</span>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium" data-i18n="kpiTotalReleased">Jumlah Released</span>
+        <div class="text-2xl font-extrabold text-emerald-600 font-mono mt-1" id="kpi-total-released">0</div>
+        <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold" data-i18n="kpiTotalReleasedSub">Berjaya diserahkan</span>
+      </div>
+    </div>
+
+    <!-- FORM & QUEUE -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- BORANG PERMOHONAN -->
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div class="p-2 bg-sky-100 dark:bg-sky-900/60 text-sky-600 dark:text-sky-300 rounded-lg">
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm text-slate-900 dark:text-slate-100" data-i18n="formTitle">Borang Permohonan Barang</h3>
+            <p class="text-xs text-slate-400" data-i18n="formSub">Kunci giliran pemohon mengikut FIFO (No potong turn)</p>
+          </div>
+        </div>
+
+        <form id="form-request" onsubmit="submitDistrictRequest(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblDistrict">Daerah Pemohon (District)</label>
+            <select id="req-district" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium outline-none focus:ring-1 focus:ring-sky-500">
+              <option value="SPT">Seberang Perai Tengah (SPT)</option>
+              <option value="SPU">Seberang Perai Utara (SPU)</option>
+              <option value="SPS">Seberang Perai Selatan (SPS)</option>
+              <option value="NRW SP">NRW Seberang Perai</option>
+              <option value="NRW PG">NRW Penang</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblRequester">Nama Pemohon (District Owner / Tech)</label>
+            <input type="text" id="req-person" required placeholder="Contoh: Rahimi / Aliff" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 outline-none focus:ring-1 focus:ring-sky-500">
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblItem">Pilih Barang Diperlukan</label>
+            <select id="req-item" required onchange="checkRealtimeBalance()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium outline-none focus:ring-1 focus:ring-sky-500">
+              <option value="" disabled selected data-i18n="optSelectItem">-- Pilih Barang --</option>
+            </select>
+          </div>
+
+          <div id="stock-peek" class="p-2.5 rounded-lg bg-sky-50 dark:bg-slate-800/80 border border-sky-100 dark:border-slate-700 flex justify-between items-center text-xs">
+            <span class="text-slate-500 dark:text-slate-400" data-i18n="lblLiveBalance">Baki Stok Semasa:</span>
+            <span id="peek-qty" class="font-bold font-mono text-sky-700 dark:text-sky-300">- unit</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblQty">Kuantiti</label>
+              <input type="number" id="req-qty" required min="1" value="1" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-mono font-bold outline-none focus:ring-1 focus:ring-sky-500">
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblDmaSr">Nama DMA / No. SR (Optional)</label>
+              <input type="text" id="req-dma" placeholder="Contoh: Pasir Gebu" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 outline-none focus:ring-1 focus:ring-sky-500">
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit-req" class="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span data-i18n="btnQueueReq">Hantar Permohonan (Kunci Giliran)</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- FIFO LIVE QUEUE VIEW (HANYA VIEW, TIADA BUTTON RELEASE) -->
+      <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <div class="p-2 bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300 rounded-lg">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-slate-100" data-i18n="queueTitle">Papan Giliran Permohonan (FIFO Live Queue)</h3>
+              <p class="text-xs text-slate-400" data-i18n="queueSub">Status giliran telus mengikut cop masa permohonan</p>
+            </div>
+          </div>
+          <span id="queue-badge" class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+            0 Dalam Giliran
+          </span>
+        </div>
+
+        <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+          <table class="w-full text-left text-xs border-collapse font-sans">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th class="py-2.5 px-3" data-i18n="thQueueNo">No. Giliran</th>
+                <th class="py-2.5 px-3" data-i18n="thReqTime">Masa Mohon</th>
+                <th class="py-2.5 px-3" data-i18n="thDistrict">Daerah</th>
+                <th class="py-2.5 px-3" data-i18n="thRequester">Pemohon</th>
+                <th class="py-2.5 px-3" data-i18n="thItemReq">Item Dikehendaki</th>
+                <th class="py-2.5 px-3 text-center" data-i18n="thUnits">Unit</th>
+                <th class="py-2.5 px-3" data-i18n="thDmaSr">DMA / SR No</th>
+                <th class="py-2.5 px-3 text-center" data-i18n="thStatus">Status</th>
+              </tr>
+            </thead>
+            <tbody id="queue-body" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-slate-700 dark:text-slate-300">
+              <tr>
+                <td colspan="8" class="py-8 text-center text-slate-400 font-sans" data-i18n="queueEmpty">Memuatkan rekod giliran...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- INVENTORY LIST (HANYA VIEW & FILTER) -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm overflow-hidden space-y-3 p-5">
+      <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="p-2 bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 rounded-lg">
+            <i data-lucide="package" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm text-slate-800 dark:text-slate-200" data-i18n="invTitle">Baki Inventori Semasa Store NRW SP</h3>
+            <p class="text-xs text-slate-400" data-i18n="invSub">Semak stok fizikal yang sedia ada sebelum menghantar permohonan</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="filter-cat" onchange="renderInventoryTable()" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:ring-1 focus:ring-sky-500">
+            <option value="ALL" data-i18n="optAllCat">Semua Kategori</option>
+          </select>
+
+          <input type="text" id="search-item" oninput="renderInventoryTable()" placeholder="Cari nama / model..." class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[450px] overflow-y-auto">
+        <table class="w-full text-left text-xs border-collapse font-sans">
+          <thead class="sticky top-0 bg-sky-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold uppercase text-[10px] tracking-wider border-b border-sky-200 dark:border-slate-700">
+            <tr>
+              <th class="py-2.5 px-3" data-i18n="thItemCode">Kod Item</th>
+              <th class="py-2.5 px-3" data-i18n="thCategory">Kategori</th>
+              <th class="py-2.5 px-3" data-i18n="thEquipName">Nama Peralatan</th>
+              <th class="py-2.5 px-3" data-i18n="thModelBrand">Model / Jenama</th>
+              <th class="py-2.5 px-3 text-right" data-i18n="thBalance">Baki Semasa</th>
+              <th class="py-2.5 px-3 text-center" data-i18n="thStockStatus">Status Stok</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-body" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-slate-700 dark:text-slate-300">
+            <tr>
+              <td colspan="6" class="py-8 text-center text-slate-400 font-sans" data-i18n="invLoading">Sedang menyelaraskan data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: PRINTABLE / PDF REPORT WITH FILTERS -->
+  <div id="modal-print-filter" class="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-xs hidden items-center justify-center p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3 border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <div class="p-2 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 rounded-lg">
+            <i data-lucide="printer" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100" data-i18n="modalReportTitle">Jana Laporan Rekod Permohonan & Pengeluaran</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="modalReportSub">Tapis mengikut nama juruteknik/staf, kategori dan barang sebelum cetak/simpan PDF</p>
+          </div>
+        </div>
+        <button onclick="closePrintHistoryModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Filters -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-400" data-i18n="lblFilterStaff">Juruteknik / Pemohon</label>
+          <select id="rpt-filter-staff" onchange="previewFilteredReport()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium outline-none">
+            <option value="ALL" data-i18n="optAllStaff">Semua Pemohon / Juruteknik</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-400" data-i18n="lblFilterCat">Kategori Barang</label>
+          <select id="rpt-filter-cat" onchange="previewFilteredReport()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium outline-none">
+            <option value="ALL" data-i18n="optAllCat">Semua Kategori</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-400" data-i18n="lblFilterItem">Nama / Model Item</label>
+          <select id="rpt-filter-item" onchange="previewFilteredReport()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium outline-none">
+            <option value="ALL" data-i18n="optAllItems">Semua Item</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Preview Summary -->
+      <div class="p-3 bg-sky-50 dark:bg-slate-800/80 rounded-xl border border-sky-100 dark:border-slate-700 flex justify-between items-center text-xs">
+        <span class="text-slate-600 dark:text-slate-300 font-medium" data-i18n="lblFoundRecords">Padanan Rekod Ditemui:</span>
+        <span id="rpt-preview-count" class="font-bold font-mono text-sky-700 dark:text-sky-300">0 rekod</span>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closePrintHistoryModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition" data-i18n="btnCancel">Batal</button>
+        <button onclick="executePrintReport()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span data-i18n="btnProceedPrint">Cetak / Simpan PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE TEMPLATE -->
+  <div id="print-area" class="hidden font-sans text-slate-900 bg-white p-8">
+    <div class="border-b-2 border-sky-800 pb-3 mb-4 flex justify-between items-start">
+      <div>
+        <h1 class="text-base font-extrabold uppercase tracking-tight text-sky-950" data-i18n="rptPbappTitle">Perbadanan Bekalan Air Pulau Pinang (PBAPP)</h1>
+        <h2 class="text-xs font-bold text-sky-800 uppercase" data-i18n="rptDocTitle">Laporan Pengeluaran & Rekod Permohonan Barang Store NRW Seberang Perai</h2>
+        <p class="text-[10px] text-slate-500 mt-0.5" data-i18n="rptDocSub">Sistem Pengurusan Store & Agihan FIFO Daerah</p>
+      </div>
+      <div class="text-right text-[10px] font-mono">
+        <div><strong data-i18n="rptPrintDate">Tarikh Cetakan:</strong> <span id="print-date"></span></div>
+        <div><strong data-i18n="rptFilterStatus">Status Tapisan:</strong> <span id="print-filter-badge" class="font-bold text-sky-700">Semua Rekod</span></div>
+      </div>
+    </div>
+
+    <!-- Diagnostic Summary Header -->
+    <div class="grid grid-cols-4 gap-2 mb-4 text-[10px] border border-slate-200 rounded-lg p-2.5 bg-slate-50">
+      <div>
+        <span class="text-slate-500 block uppercase" data-i18n="rptLblStaff">Juruteknik:</span>
+        <strong id="print-lbl-tech" class="text-slate-800 font-semibold truncate block">Semua</strong>
+      </div>
+      <div>
+        <span class="text-slate-500 block uppercase" data-i18n="rptLblCat">Kategori:</span>
+        <strong id="print-lbl-cat" class="text-slate-800 font-semibold truncate block">Semua</strong>
+      </div>
+      <div>
+        <span class="text-slate-500 block uppercase" data-i18n="rptLblItem">Peralatan / Model:</span>
+        <strong id="print-lbl-item" class="text-slate-800 font-semibold truncate block">Semua</strong>
+      </div>
+      <div>
+        <span class="text-slate-500 block uppercase" data-i18n="rptLblTotal">Jumlah Permohonan:</span>
+        <strong id="print-lbl-total" class="text-sky-800 font-bold font-mono">0 rekod</strong>
+      </div>
+    </div>
+
+    <table class="w-full text-left text-[9.5px] border-collapse border border-slate-300 mb-6">
+      <thead class="bg-slate-100 font-bold uppercase text-[9px]">
+        <tr>
+          <th class="p-1.5 border border-slate-300" data-i18n="thTicketNo">No. Tiket</th>
+          <th class="p-1.5 border border-slate-300" data-i18n="thDateTime">Tarikh & Masa</th>
+          <th class="p-1.5 border border-slate-300" data-i18n="thDistrict">Daerah</th>
+          <th class="p-1.5 border border-slate-300" data-i18n="thStaff">Pemohon / Juruteknik</th>
+          <th class="p-1.5 border border-slate-300" data-i18n="thItemModel">Item & Model</th>
+          <th class="p-1.5 border border-slate-300 text-center" data-i18n="thQty">Kuantiti</th>
+          <th class="p-1.5 border border-slate-300" data-i18n="thDmaSr">DMA / No. SR</th>
+          <th class="p-1.5 border border-slate-300 text-center" data-i18n="thStatus">Status</th>
+          <th class="p-1.5 border border-slate-300" data-i18n="thReleasedBy">Released By</th>
+        </tr>
+      </thead>
+      <tbody id="print-table-body" class="divide-y divide-slate-200 font-mono"></tbody>
+    </table>
+
+    <!-- Signature Boxes -->
+    <div class="grid grid-cols-2 gap-12 pt-8 text-xs border-t border-slate-200">
+      <div>
+        <p class="text-slate-500 mb-12" data-i18n="rptPreparedBy">Disediakan Oleh:</p>
+        <div class="border-b border-slate-400 w-48"></div>
+        <p class="font-bold mt-1" data-i18n="rptPrepStaff">Pemohon / Juruteknik NRW SP</p>
+      </div>
+      <div>
+        <p class="text-slate-500 mb-12" data-i18n="rptApprovedBy">Disahkan Oleh:</p>
+        <div class="border-b border-slate-400 w-48"></div>
+        <p class="font-bold mt-1" data-i18n="rptApprOfficer">Penjaga Store / Jurutera NRW SP</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxMDGGqaXsqxImjdlXiKieihjir41tW80q9cq5M1IRGFkqvR_jhMNTOyiF6VW6pepWK/exec";
+
+    let CURRENT_LANG = 'bm';
+    let INVENTORY_DATA = [];
+    let REQUESTS_DATA = [];
+
+    const I18N = {
+      bm: {
+        appTitle: 'PORTAL PERMOHONAN STORE NRW SP',
+        appSub: 'Semak Baki Stok Langsung & Kunci Giliran FIFO (No Potong Turn)',
+        badgeStaff: 'Staf & Daerah',
+        btnPrintHistory: 'Laporan Rekod (PDF)',
+        kpiTotalItems: 'Jumlah Katalog Item',
+        kpiActiveStock: 'Item didaftarkan',
+        kpiQueueCount: 'Giliran Menunggu (FIFO)',
+        kpiQueueSub: 'Permohonan belum dilepas',
+        kpiLowStock: 'Amaran Stok Rendah',
+        kpiLowStockSub: 'Bawah paras minimum',
+        kpiTotalReleased: 'Jumlah Released',
+        kpiTotalReleasedSub: 'Berjaya diserahkan',
+        formTitle: 'Borang Permohonan Barang',
+        formSub: 'Kunci giliran pemohon mengikut FIFO (No potong turn)',
+        lblDistrict: 'Daerah Pemohon (District)',
+        lblRequester: 'Nama Pemohon (District Owner / Tech)',
+        lblItem: 'Pilih Barang Diperlukan',
+        optSelectItem: '-- Pilih Barang --',
+        lblLiveBalance: 'Baki Stok Semasa:',
+        lblQty: 'Kuantiti',
+        lblDmaSr: 'Nama DMA / No. SR (Optional)',
+        btnQueueReq: 'Hantar Permohonan (Kunci Giliran)',
+        queueTitle: 'Papan Giliran Permohonan (FIFO Live Queue)',
+        queueSub: 'Status giliran telus mengikut cop masa permohonan',
+        queueEmpty: 'Tiada permohonan aktif dalam giliran.',
+        invTitle: 'Baki Inventori Semasa Store NRW SP',
+        invSub: 'Semak stok fizikal yang sedia ada sebelum menghantar permohonan',
+        optAllCat: 'Semua Kategori',
+        optAllStaff: 'Semua Pemohon / Juruteknik',
+        optAllItems: 'Semua Item',
+        invLoading: 'Sedang menyelaraskan data...',
+        modalReportTitle: 'Jana Laporan Rekod Permohonan & Pengeluaran',
+        modalReportSub: 'Tapis mengikut nama juruteknik/staf, kategori dan barang sebelum cetak/simpan PDF',
+        lblFilterStaff: 'Juruteknik / Pemohon',
+        lblFilterCat: 'Kategori Barang',
+        lblFilterItem: 'Nama / Model Item',
+        lblFoundRecords: 'Padanan Rekod Ditemui:',
+        btnCancel: 'Batal',
+        btnProceedPrint: 'Cetak / Simpan PDF',
+        // Table Headers
+        thQueueNo: 'No. Giliran',
+        thReqTime: 'Masa Mohon',
+        thDistrict: 'Daerah',
+        thRequester: 'Pemohon',
+        thItemReq: 'Item Dikehendaki',
+        thUnits: 'Unit',
+        thDmaSr: 'DMA / SR No',
+        thStatus: 'Status',
+        thItemCode: 'Kod Item',
+        thCategory: 'Kategori',
+        thEquipName: 'Nama Peralatan',
+        thModelBrand: 'Model / Jenama',
+        thBalance: 'Baki Semasa',
+        thStockStatus: 'Status Stok',
+        thTicketNo: 'No. Tiket',
+        thDateTime: 'Tarikh & Masa',
+        thStaff: 'Pemohon / Juruteknik',
+        thItemModel: 'Item & Model',
+        thQty: 'Kuantiti',
+        thReleasedBy: 'Released By',
+        // Report text
+        rptPbappTitle: 'Perbadanan Bekalan Air Pulau Pinang (PBAPP)',
+        rptDocTitle: 'Laporan Pengeluaran & Rekod Permohonan Barang Store NRW Seberang Perai',
+        rptDocSub: 'Sistem Pengurusan Store & Agihan FIFO Daerah',
+        rptPrintDate: 'Tarikh Cetakan:',
+        rptFilterStatus: 'Status Tapisan:',
+        rptLblStaff: 'Juruteknik:',
+        rptLblCat: 'Kategori:',
+        rptLblItem: 'Peralatan / Model:',
+        rptLblTotal: 'Jumlah Permohonan:',
+        rptPreparedBy: 'Disediakan Oleh:',
+        rptPrepStaff: 'Pemohon / Juruteknik NRW SP',
+        rptApprovedBy: 'Disahkan Oleh:',
+        rptApprOfficer: 'Penjaga Store / Jurutera NRW SP',
+        // Badges & alerts
+        badgeLowStock: 'STOK RENDAH',
+        badgeAvailable: 'ADA STOK',
+        alertNoRecords: 'Tiada rekod yang sepadan dengan tapisan yang dipilih.',
+        alertQueueConfirm: 'Stok untuk barang ini adalah 0 (Habis). Anda tetap akan dikunci dalam giliran pertama apabila stok baru masuk. Teruskan?',
+        alertSuccessQueue: 'Permohonan berjaya dikunci dalam giliran FIFO! (No Tiket: {id})',
+        alertErrorQueue: 'Ralat semasa menghantar permohonan: ',
+        placeholderPerson: 'Contoh: Rahimi / Aliff',
+        placeholderDma: 'Contoh: Pasir Gebu',
+        placeholderSearch: 'Cari nama / model...',
+        btnSending: 'Menghantar...'
+      },
+      en: {
+        appTitle: 'NRW SP STORE REQUISITION PORTAL',
+        appSub: 'Live Stock Balance & FIFO Queue Lock (No Queue Cutting)',
+        badgeStaff: 'Staff & District',
+        btnPrintHistory: 'Requisition Log (PDF)',
+        kpiTotalItems: 'Total Catalog Items',
+        kpiActiveStock: 'Registered items',
+        kpiQueueCount: 'Pending Queue (FIFO)',
+        kpiQueueSub: 'Unreleased requests',
+        kpiLowStock: 'Low Stock Alerts',
+        kpiLowStockSub: 'Below safety threshold',
+        kpiTotalReleased: 'Total Dispatched',
+        kpiTotalReleasedSub: 'Handed over to field',
+        formTitle: 'Material Request Form',
+        formSub: 'Locks requester queue via FIFO (No cutting queue)',
+        lblDistrict: 'Requester District',
+        lblRequester: 'Requester Name (Owner / Tech)',
+        lblItem: 'Select Required Item',
+        optSelectItem: '-- Select Material --',
+        lblLiveBalance: 'Live On-Hand Stock:',
+        lblQty: 'Quantity',
+        lblDmaSr: 'Target DMA / SR No. (Optional)',
+        btnQueueReq: 'Queue Requisition (FIFO Lock)',
+        queueTitle: 'FIFO Request Queue Board',
+        queueSub: 'Transparent queue status ordered by timestamp',
+        queueEmpty: 'No pending requests in queue.',
+        invTitle: 'Current NRW SP Store Inventory',
+        invSub: 'Check on-hand physical stock before submitting requests',
+        optAllCat: 'All Categories',
+        optAllStaff: 'All Requesters / Technicians',
+        optAllItems: 'All Items',
+        invLoading: 'Synchronizing store database...',
+        modalReportTitle: 'Generate Requisition & Dispatch Report',
+        modalReportSub: 'Filter by technician name, category and material before printing/saving PDF',
+        lblFilterStaff: 'Technician / Requester',
+        lblFilterCat: 'Item Category',
+        lblFilterItem: 'Item / Model Name',
+        lblFoundRecords: 'Matching Records Found:',
+        btnCancel: 'Cancel',
+        btnProceedPrint: 'Print / Save PDF',
+        // Table Headers
+        thQueueNo: 'Queue No',
+        thReqTime: 'Req Time',
+        thDistrict: 'District',
+        thRequester: 'Requester',
+        thItemReq: 'Requested Item',
+        thUnits: 'Units',
+        thDmaSr: 'DMA / SR No',
+        thStatus: 'Status',
+        thItemCode: 'Item Code',
+        thCategory: 'Category',
+        thEquipName: 'Equipment Name',
+        thModelBrand: 'Model / Brand',
+        thBalance: 'Balance',
+        thStockStatus: 'Stock Status',
+        thTicketNo: 'Ticket No',
+        thDateTime: 'Date & Time',
+        thStaff: 'Requester / Technician',
+        thItemModel: 'Item & Model',
+        thQty: 'Quantity',
+        thReleasedBy: 'Released By',
+        // Report text
+        rptPbappTitle: 'Perbadanan Bekalan Air Pulau Pinang (PBAPP)',
+        rptDocTitle: 'NRW Seberang Perai Store Material Request & Dispatch Report',
+        rptDocSub: 'Store Inventory Management & District FIFO Allocation',
+        rptPrintDate: 'Print Date:',
+        rptFilterStatus: 'Filter Status:',
+        rptLblStaff: 'Technician:',
+        rptLblCat: 'Category:',
+        rptLblItem: 'Equipment / Model:',
+        rptLblTotal: 'Total Requests:',
+        rptPreparedBy: 'Prepared By:',
+        rptPrepStaff: 'Requester / NRW SP Technician',
+        rptApprovedBy: 'Verified By:',
+        rptApprOfficer: 'Storekeeper / NRW SP Engineer',
+        // Badges & alerts
+        badgeLowStock: 'LOW STOCK',
+        badgeAvailable: 'AVAILABLE',
+        alertNoRecords: 'No records matching the selected filters.',
+        alertQueueConfirm: 'Stock for this item is 0 (Out of stock). You will still be locked in queue #1 when restocked. Continue?',
+        alertSuccessQueue: 'Request successfully locked in FIFO queue! (Ticket No: {id})',
+        alertErrorQueue: 'Error submitting request: ',
+        placeholderPerson: 'e.g. Rahimi / Aliff',
+        placeholderDma: 'e.g. Pasir Gebu',
+        placeholderSearch: 'Search name / model...',
+        btnSending: 'Submitting...'
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try { lucide.createIcons(); } catch(e){}
+      setupDarkMode();
+      fetchStoreData();
+    });
+
+    function setupDarkMode() {
+      const toggle = document.getElementById('btn-toggle-dark');
+      const icon = document.getElementById('dark-icon');
+      if (!toggle) return;
+      toggle.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        const isDark = document.documentElement.classList.contains('dark');
+        if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        try { lucide.createIcons(); } catch(e){}
+      });
+    }
+
+    function setLanguage(lang) {
+      CURRENT_LANG = lang;
+      const t = I18N[lang];
+      document.getElementById('lang-bm').className = lang === 'bm' 
+        ? 'px-2.5 py-1 rounded-md bg-white text-sky-900 shadow-sm transition' 
+        : 'px-2.5 py-1 rounded-md text-white hover:bg-white/10 transition';
+      document.getElementById('lang-en').className = lang === 'en' 
+        ? 'px-2.5 py-1 rounded-md bg-white text-sky-900 shadow-sm transition' 
+        : 'px-2.5 py-1 rounded-md text-white hover:bg-white/10 transition';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (t[k]) el.textContent = t[k];
+      });
+
+      // Update placeholders
+      const pPerson = document.getElementById('req-person');
+      const pDma = document.getElementById('req-dma');
+      const pSearch = document.getElementById('search-item');
+      if (pPerson) pPerson.placeholder = t.placeholderPerson;
+      if (pDma) pDma.placeholder = t.placeholderDma;
+      if (pSearch) pSearch.placeholder = t.placeholderSearch;
+
+      // Re-render dynamic elements
+      if (INVENTORY_DATA.length > 0 || REQUESTS_DATA.length > 0) {
+        renderAll();
+      }
+    }
+
+    function setSyncStatus(isSyncing) {
+      const led = document.getElementById('sync-led');
+      const text = document.getElementById('sync-text');
+      if (!led || !text) return;
+
+      if (isSyncing) {
+        led.className = "w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] animate-pulse-fast";
+        text.textContent = "Syncing...";
+      } else {
+        led.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse-fast";
+        text.textContent = "Sync";
+      }
+    }
+
+    async function fetchStoreData() {
+      setSyncStatus(true);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+      try {
+        const res = await fetch(API_URL, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        const data = await res.json();
+        if (data.status === "success") {
+          INVENTORY_DATA = data.inventory || [];
+          REQUESTS_DATA = data.requests || [];
+          renderAll();
+        }
+      } catch (err) {
+        console.error("Sync error:", err);
+      } finally {
+        setSyncStatus(false);
+      }
+    }
+
+    
+    function formatDateTime(val) {
+      if (!val || val === '-' || val === 'null' || val === 'undefined') return '-';
+      if (val instanceof Date) {
+        const d = String(val.getDate()).padStart(2, '0');
+        const m = String(val.getMonth() + 1).padStart(2, '0');
+        const y = val.getFullYear();
+        const hr = String(val.getHours()).padStart(2, '0');
+        const min = String(val.getMinutes()).padStart(2, '0');
+        return `${d}/${m}/${y} ${hr}:${min}`;
+      }
+      const str = String(val).trim();
+      // Match DD/MM/YYYY HH:mm(:ss)?
+      const m1 = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})[ T](\d{1,2}):(\d{2})/);
+      if (m1) {
+        return `${m1[1].padStart(2, '0')}/${m1[2].padStart(2, '0')}/${m1[3]} ${m1[4].padStart(2, '0')}:${m1[5].padStart(2, '0')}`;
+      }
+      // Match YYYY-MM-DD HH:mm(:ss)?
+      const m2 = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})[ T](\d{1,2}):(\d{2})/);
+      if (m2) {
+        return `${m2[3].padStart(2, '0')}/${m2[2].padStart(2, '0')}/${m2[1]} ${m2[4].padStart(2, '0')}:${m2[5].padStart(2, '0')}`;
+      }
+      // Match ISO date string
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        const d = String(parsed.getDate()).padStart(2, '0');
+        const m = String(parsed.getMonth() + 1).padStart(2, '0');
+        const y = parsed.getFullYear();
+        const hr = String(parsed.getHours()).padStart(2, '0');
+        const min = String(parsed.getMinutes()).padStart(2, '0');
+        return `${d}/${m}/${y} ${hr}:${min}`;
+      }
+      return str;
+    }
+
+    function renderAll() {
+      renderKPIs();
+      populateDropdowns();
+      renderQueueTable();
+      renderInventoryTable();
+    }
+
+    function renderKPIs() {
+      const totalCatalog = INVENTORY_DATA.length;
+      const queuedCount = REQUESTS_DATA.filter(r => r.Status === 'QUEUED').length;
+      const releasedCount = REQUESTS_DATA.filter(r => r.Status === 'RELEASED').reduce((sum, r) => sum + (Number(r.Qty) || 0), 0);
+
+      const lowStockCount = INVENTORY_DATA.filter(item => {
+        const bal = Number(item.Balance) || 0;
+        const minAlert = Number(item.Min_Alert) || 2;
+        return bal <= minAlert;
+      }).length;
+
+      document.getElementById('kpi-total-catalog').textContent = totalCatalog;
+      document.getElementById('kpi-queued-requests').textContent = queuedCount;
+      document.getElementById('kpi-low-stock').textContent = lowStockCount;
+      document.getElementById('kpi-total-released').textContent = releasedCount;
+      
+      const t = I18N[CURRENT_LANG];
+      document.getElementById('queue-badge').textContent = CURRENT_LANG === 'bm'
+        ? `${queuedCount} Dalam Giliran`
+        : `${queuedCount} In Queue`;
+    }
+
+    function populateDropdowns() {
+      const t = I18N[CURRENT_LANG];
+      const reqSelect = document.getElementById('req-item');
+      reqSelect.innerHTML = `<option value="" disabled selected>${t.optSelectItem}</option>`;
+
+      const categories = Array.from(new Set(INVENTORY_DATA.map(i => i.Category).filter(Boolean))).sort();
+      const filterSelect = document.getElementById('filter-cat');
+      const curCatVal = filterSelect.value;
+      filterSelect.innerHTML = `<option value="ALL">${t.optAllCat}</option>`;
+      categories.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        filterSelect.appendChild(opt);
+      });
+      filterSelect.value = curCatVal || 'ALL';
+
+      INVENTORY_DATA.forEach(item => {
+        const bal = Number(item.Balance) || 0;
+        const opt = document.createElement('option');
+        opt.value = item.Item_ID;
+        opt.textContent = `[${item.Item_ID}] ${item.Item_Name} — ${item.Brand_Model} (${CURRENT_LANG === 'bm' ? 'Baki' : 'Bal'}: ${bal})`;
+        opt.setAttribute('data-balance', bal);
+        opt.setAttribute('data-name', `${item.Item_Name} (${item.Brand_Model})`);
+        reqSelect.appendChild(opt);
+      });
+    }
+
+    function checkRealtimeBalance() {
+      const select = document.getElementById('req-item');
+      const selectedOpt = select.options[select.selectedIndex];
+      if (!selectedOpt) return;
+      const bal = selectedOpt.getAttribute('data-balance') || 0;
+      document.getElementById('peek-qty').textContent = `${bal} unit`;
+
+      const peekBox = document.getElementById('stock-peek');
+      if (Number(bal) <= 0) {
+        peekBox.className = "p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 flex justify-between items-center text-xs";
+        document.getElementById('peek-qty').className = "font-bold font-mono text-rose-600 dark:text-rose-400";
+      } else {
+        peekBox.className = "p-2.5 rounded-lg bg-sky-50 dark:bg-slate-800/80 border border-sky-100 dark:border-slate-700 flex justify-between items-center text-xs";
+        document.getElementById('peek-qty').className = "font-bold font-mono text-sky-700 dark:text-sky-300";
+      }
+    }
+
+    function renderQueueTable() {
+      const tbody = document.getElementById('queue-body');
+      tbody.innerHTML = '';
+      const t = I18N[CURRENT_LANG];
+
+      const pendingQueue = REQUESTS_DATA.filter(r => r.Status === 'QUEUED' || r.Status === 'APPROVED');
+
+      if (pendingQueue.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 font-sans">${t.queueEmpty}</td></tr>`;
+        return;
+      }
+
+      pendingQueue.forEach((req, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-amber-50/40 dark:hover:bg-slate-800/40 transition";
+        const rankNum = idx + 1;
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full font-bold text-xs ${rankNum === 1 ? 'bg-amber-500 text-white shadow-xs' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">
+              #${rankNum}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 text-[11px] whitespace-nowrap">${formatDateTime(req.Timestamp)}</td>
+          <td class="py-2.5 px-3 font-bold text-sky-700 dark:text-sky-400">${req.District}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">${req.Requested_By}</td>
+          <td class="py-2.5 px-3 truncate max-w-[200px]" title="${req.Item_Name}">${req.Item_Name}</td>
+          <td class="py-2.5 px-3 text-center font-bold font-mono text-amber-600">${req.Qty}</td>
+          <td class="py-2.5 px-3 font-mono text-[11px]">${req.DMA_SR_No || '-'}</td>
+          <td class="py-2.5 px-3 text-center">
+            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+              ${req.Status}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      try { lucide.createIcons(); } catch(e){}
+    }
+
+    function renderInventoryTable() {
+      const tbody = document.getElementById('inventory-body');
+      tbody.innerHTML = '';
+      const t = I18N[CURRENT_LANG];
+
+      const catFilter = document.getElementById('filter-cat').value;
+      const searchVal = document.getElementById('search-item').value.toLowerCase().trim();
+
+      const filtered = INVENTORY_DATA.filter(item => {
+        if (catFilter !== 'ALL' && item.Category !== catFilter) return false;
+        if (searchVal !== '') {
+          const matchStr = `${item.Item_ID} ${item.Item_Name} ${item.Brand_Model} ${item.Category}`.toLowerCase();
+          if (!matchStr.includes(searchVal)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 font-sans">${CURRENT_LANG === 'bm' ? 'Tiada padanan item dijumpai.' : 'No matching items found.'}</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const bal = Number(item.Balance) || 0;
+        const minAlert = Number(item.Min_Alert) || 2;
+        const isLow = bal <= minAlert;
+
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-sky-50/50 dark:hover:bg-slate-800/50 transition";
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-bold text-sky-700 dark:text-sky-400">${item.Item_ID}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-600 dark:text-slate-400">${item.Category}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100">${item.Item_Name}</td>
+          <td class="py-2.5 px-3">${item.Brand_Model}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-sm ${isLow ? 'text-rose-600' : 'text-emerald-600'}">${bal}</td>
+          <td class="py-2.5 px-3 text-center">
+            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold ${isLow ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'}">
+              ${isLow ? t.badgeLowStock : t.badgeAvailable}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      try { lucide.createIcons(); } catch(e){}
+    }
+
+    async function submitDistrictRequest(e) {
+      e.preventDefault();
+      const t = I18N[CURRENT_LANG];
+      const select = document.getElementById('req-item');
+      const selectedOpt = select.options[select.selectedIndex];
+      const bal = Number(selectedOpt.getAttribute('data-balance') || 0);
+      const reqQty = Number(document.getElementById('req-qty').value);
+
+      if (bal <= 0) {
+        const confirmQueue = confirm(t.alertQueueConfirm);
+        if (!confirmQueue) return;
+      }
+
+      const payload = {
+        action: "create_request",
+        district: document.getElementById('req-district').value,
+        requested_by: document.getElementById('req-person').value,
+        item_id: select.value,
+        item_name: selectedOpt.getAttribute('data-name'),
+        qty: reqQty,
+        dma_sr_no: document.getElementById('req-dma').value
+      };
+
+      const btn = document.getElementById('btn-submit-req');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> ${t.btnSending}`;
+
+      setSyncStatus(true);
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (result.status === "success") {
+          alert(t.alertSuccessQueue.replace('{id}', result.req_id));
+          document.getElementById('form-request').reset();
+          document.getElementById('peek-qty').textContent = "- unit";
+          await fetchStoreData();
+        }
+      } catch (err) {
+        alert(t.alertErrorQueue + err);
+      } finally {
+        setSyncStatus(false);
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> ${t.btnQueueReq}`;
+        try { lucide.createIcons(); } catch(e){}
+      }
+    }
+
+    // ============================================
+    // PRINTABLE / PDF REPORT HISTORY ENGINE
+    // ============================================
+    function openPrintHistoryModal() {
+      populateReportFilterDropdowns();
+      previewFilteredReport();
+      document.getElementById('modal-print-filter').classList.remove('hidden');
+      document.getElementById('modal-print-filter').classList.add('flex');
+    }
+
+    function closePrintHistoryModal() {
+      document.getElementById('modal-print-filter').classList.add('hidden');
+      document.getElementById('modal-print-filter').classList.remove('flex');
+    }
+
+    function populateReportFilterDropdowns() {
+      const t = I18N[CURRENT_LANG];
+      const staffList = Array.from(new Set(REQUESTS_DATA.map(r => (r.Requested_By || '').trim()).filter(Boolean))).sort();
+      const staffSelect = document.getElementById('rpt-filter-staff');
+      staffSelect.innerHTML = `<option value="ALL">${t.optAllStaff}</option>`;
+      staffList.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        staffSelect.appendChild(opt);
+      });
+
+      const categories = Array.from(new Set(INVENTORY_DATA.map(i => (i.Category || '').trim()).filter(Boolean))).sort();
+      const catSelect = document.getElementById('rpt-filter-cat');
+      catSelect.innerHTML = `<option value="ALL">${t.optAllCat}</option>`;
+      categories.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        catSelect.appendChild(opt);
+      });
+
+      const itemList = Array.from(new Set(INVENTORY_DATA.map(i => `${i.Item_Name} (${i.Brand_Model})`))).sort();
+      const itemSelect = document.getElementById('rpt-filter-item');
+      itemSelect.innerHTML = `<option value="ALL">${t.optAllItems}</option>`;
+      itemList.forEach(it => {
+        const opt = document.createElement('option');
+        opt.value = it;
+        opt.textContent = it;
+        itemSelect.appendChild(opt);
+      });
+    }
+
+    function getFilteredRequestsForReport() {
+      const selStaff = document.getElementById('rpt-filter-staff').value;
+      const selCat = document.getElementById('rpt-filter-cat').value;
+      const selItem = document.getElementById('rpt-filter-item').value;
+
+      const itemCatMap = {};
+      INVENTORY_DATA.forEach(i => {
+        itemCatMap[i.Item_ID] = i.Category;
+        itemCatMap[`${i.Item_Name} (${i.Brand_Model})`] = i.Category;
+      });
+
+      return REQUESTS_DATA.filter(req => {
+        if (selStaff !== 'ALL' && (req.Requested_By || '').trim() !== selStaff) return false;
+        if (selItem !== 'ALL' && (req.Item_Name || '').trim() !== selItem) return false;
+        if (selCat !== 'ALL') {
+          const reqCat = itemCatMap[req.Item_ID] || itemCatMap[req.Item_Name] || '';
+          if (reqCat !== selCat) return false;
+        }
+        return true;
+      });
+    }
+
+    function previewFilteredReport() {
+      const records = getFilteredRequestsForReport();
+      document.getElementById('rpt-preview-count').textContent = CURRENT_LANG === 'bm'
+        ? `${records.length} rekod padanan`
+        : `${records.length} matching records`;
+    }
+
+    function executePrintReport() {
+      const t = I18N[CURRENT_LANG];
+      const records = getFilteredRequestsForReport();
+      if (records.length === 0) {
+        alert(t.alertNoRecords);
+        return;
+      }
+
+      const selStaff = document.getElementById('rpt-filter-staff').value;
+      const selCat = document.getElementById('rpt-filter-cat').value;
+      const selItem = document.getElementById('rpt-filter-item').value;
+
+      document.getElementById('print-date').textContent = formatDateTime(new Date());
+      document.getElementById('print-lbl-tech').textContent = selStaff === 'ALL' ? (CURRENT_LANG === 'bm' ? 'Semua Pemohon' : 'All Requesters') : selStaff;
+      document.getElementById('print-lbl-cat').textContent = selCat === 'ALL' ? (CURRENT_LANG === 'bm' ? 'Semua Kategori' : 'All Categories') : selCat;
+      document.getElementById('print-lbl-item').textContent = selItem === 'ALL' ? (CURRENT_LANG === 'bm' ? 'Semua Peralatan' : 'All Items') : selItem;
+      document.getElementById('print-lbl-total').textContent = `${records.length} ${CURRENT_LANG === 'bm' ? 'kes' : 'cases'}`;
+      document.getElementById('print-filter-badge').textContent = CURRENT_LANG === 'bm' 
+        ? `${records.length} Rekod Ditapis`
+        : `${records.length} Filtered Records`;
+
+      const tbody = document.getElementById('print-table-body');
+      tbody.innerHTML = '';
+
+      records.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="p-1.5 border border-slate-300 font-bold">${r.Req_ID || '-'}</td>
+          <td class="p-1.5 border border-slate-300 whitespace-nowrap">${formatDateTime(r.Timestamp)}</td>
+          <td class="p-1.5 border border-slate-300 font-semibold">${r.District || '-'}</td>
+          <td class="p-1.5 border border-slate-300 font-medium">${r.Requested_By || '-'}</td>
+          <td class="p-1.5 border border-slate-300">${r.Item_Name || '-'}</td>
+          <td class="p-1.5 border border-slate-300 text-center font-bold font-mono">${r.Qty || 0}</td>
+          <td class="p-1.5 border border-slate-300">${r.DMA_SR_No || '-'}</td>
+          <td class="p-1.5 border border-slate-300 text-center font-bold ${r.Status === 'RELEASED' ? 'text-emerald-700' : 'text-amber-700'}">${r.Status || '-'}</td>
+          <td class="p-1.5 border border-slate-300">${r.Released_By && r.Released_By !== '-' ? r.Released_By : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      closePrintHistoryModal();
+      setTimeout(() => {
+        window.print();
+      }, 250);
+    }
+  </script>
+</body>
+</html>
